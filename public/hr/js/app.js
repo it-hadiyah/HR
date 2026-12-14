@@ -1,5 +1,6 @@
 import { h, state, api, field, guard } from './core.js';
 import { resetUnits } from './filters.js';
+import { lucide, skeletonKpis, errorState } from './ui.js';
 import tracking from './pages/tracking.js';
 import indicators from './pages/indicators.js';
 import compare from './pages/compare.js';
@@ -60,7 +61,8 @@ const app = document.getElementById('app');
 
 // ---- المظهر ----
 const applyTheme = t => { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; };
-applyTheme(localStorage.getItem('theme'));
+const curTheme = () => document.documentElement.dataset.theme || 'light';
+applyTheme(localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 
 function loginView() {
   const u = h('input', { id: 'u', autocomplete: 'username', required: true, autofocus: true });
@@ -77,25 +79,41 @@ function loginView() {
 }
 
 function shell() {
+  const root = h('div', { class: 'shell' });
+  if (localStorage.getItem('side') === 'mini') root.classList.add('collapsed');
+  const search = h('input', { type: 'search', placeholder: 'بحث سريع في القائمة…', 'aria-label': 'بحث في القائمة', oninput: () => {
+    const q = search.value.trim();
+    document.querySelectorAll('#side .nav a').forEach(a => { a.style.display = !q || a.textContent.includes(q) ? '' : 'none'; });
+    if (q) document.querySelectorAll('#side details').forEach(d => { d.open = true; });
+  } });
+  const initials = (state.user.full_name || '؟').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('');
   const side = h('aside', { class: 'sidebar', id: 'side' },
-    h('div', { class: 'brand' }, h('span', { class: 'logo' }, icon('calendar')), h('span', null, 'أرصدة الإجازات')),
-    h('nav', { class: 'nav' }, NAV.filter(n => !n[3] || n[3](state.user)).map(([href, label, ic]) => h('a', { href, 'data-href': href }, icon(ic), label)),
+    h('div', { class: 'brand' }, h('span', { class: 'logo' }, icon('calendar')), h('span', { class: 't' }, h('b', null, 'هدية الحاج'), h('small', null, 'أرصدة الإجازات'))),
+    h('div', { class: 'side-search' }, search, lucide('search')),
+    h('nav', { class: 'nav' }, h('div', { class: 'nav-title' }, 'الرئيسية'),
+      NAV.filter(n => !n[3] || n[3](state.user)).map(([href, label, ic]) => h('a', { href, 'data-href': href, title: label }, icon(ic), h('span', null, label))),
       h('div', { class: 'nav-sep' }),
       h('details', { class: 'nav-adv', open: /^#\/(dashboard|org|employees?|leaves|targets|analysis|reports)/.test(location.hash) },
         h('summary', null, 'النظام التفصيلي (السابق)'),
-        NAV_ADVANCED.map(([href, label, ic]) => h('a', { href, 'data-href': href }, icon(ic), label)))),
+        NAV_ADVANCED.map(([href, label, ic]) => h('a', { href, 'data-href': href, title: label }, icon(ic), h('span', null, label))))),
     h('div', { class: 'spacer' }),
-    h('div', { class: 'nav-sep' }),
-    h('div', { style: { padding: '4px 10px', fontSize: '12.5px', color: 'var(--muted)' } }, h('b', { style: { color: 'var(--text)', display: 'block' } }, state.user.full_name), state.user.role_label));
-  const title = h('h1', { id: 'title' });
+    h('div', { class: 'side-foot' }, h('span', { class: 'av' }, initials), h('span', { class: 'who' }, h('b', null, state.user.full_name), h('small', null, state.user.role_label))));
+  const title = h('h1', { id: 'title' }), crumbs = h('div', { class: 'bc', id: 'crumbs' });
+  const gs = h('input', { type: 'search', placeholder: 'بحث عن موظف…', 'aria-label': 'بحث عام', onkeydown: e => { if (e.key === 'Enter' && gs.value.trim()) { location.hash = '#/indicators?f=' + encodeURIComponent(JSON.stringify({ q: gs.value.trim() })); gs.value = ''; } } });
+  const themeBtn = h('button', { class: 'btn icon-btn', id: 'theme-btn', 'aria-label': 'تبديل الوضع الفاتح/الداكن', onclick: () => { const n = curTheme() === 'dark' ? 'light' : 'dark'; localStorage.setItem('theme', n); applyTheme(n); paintTheme(); route(); } });
+  const paintTheme = () => themeBtn.replaceChildren(lucide(curTheme() === 'dark' ? 'sun' : 'moon'));
+  paintTheme();
+  const toggle = () => { if (matchMedia('(max-width: 980px)').matches) side.classList.toggle('open'); else { root.classList.toggle('collapsed'); localStorage.setItem('side', root.classList.contains('collapsed') ? 'mini' : 'full'); } };
   const top = h('header', { class: 'topbar' },
-    h('button', { class: 'btn icon-btn menu-btn', 'aria-label': 'القائمة', onclick: () => side.classList.toggle('open') }, icon('menu')),
-    title, h('div', { class: 'grow' }),
+    h('button', { class: 'btn icon-btn menu-btn', 'aria-label': 'القائمة', onclick: toggle }, lucide('panel')),
+    h('div', { class: 'top-title' }, crumbs, title), h('div', { class: 'grow' }),
+    h('div', { class: 'gsearch' }, gs, lucide('search')),
     h('button', { class: 'btn sm', title: 'عرض التواريخ بالهجري/الميلادي', onclick: () => { state.hijri = !state.hijri; localStorage.setItem('hijri', state.hijri ? '1' : '0'); route(); } }, state.hijri ? 'هجري' : 'ميلادي'),
-    h('button', { class: 'btn icon-btn', 'aria-label': 'تبديل الوضع الداكن', onclick: () => { const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); const n = cur === 'dark' ? 'light' : 'dark'; localStorage.setItem('theme', n); applyTheme(n); route(); } }, icon('moon')),
+    themeBtn,
     h('button', { class: 'btn icon-btn', 'aria-label': 'تسجيل الخروج', onclick: guard(async () => { await api('/auth/logout', { method: 'POST' }); state.user = null; (window.top || window).location.href = '/portal/'; }) }, icon('logout')));
   const page = h('main', { class: 'page', id: 'page' });
-  app.replaceChildren(h('div', { class: 'shell' }, side, h('div', { class: 'main' }, top, page)));
+  root.append(side, h('div', { class: 'main' }, top, page));
+  app.replaceChildren(root);
   side.addEventListener('click', e => { if (e.target.closest('a')) side.classList.remove('open'); });
 }
 
@@ -109,15 +127,16 @@ async function route() {
   const key = parts[0].split('?')[0];
   document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.dataset.href === (key ? '#/' + key : '#/') || (key === 'employee' && a.dataset.href === '#/employees')));
   document.getElementById('title').textContent = TITLES[key] || 'منصة أرصدة الإجازات';
+  document.getElementById('crumbs').replaceChildren(h('a', { href: '#/' }, 'أرصدة الإجازات'), h('i', null, '‹'), h('span', null, TITLES[key] || ''));
   document.title = (TITLES[key] || '') + ' — منصة أرصدة الإجازات';
   const page = document.getElementById('page');
   const seq = ++routeSeq;
-  page.replaceChildren(h('div', { class: 'loading' }, 'جارٍ التحميل…'));
+  page.replaceChildren(skeletonKpis(6));
   try {
     const out = key === 'employee' ? await employeeDetail(+parts[1]) : await (PAGES[key] || tracking)(parts.slice(1));
     if (seq === routeSeq) page.replaceChildren(out);
   } catch (e) {
-    if (seq === routeSeq) page.replaceChildren(h('div', { class: 'card err' }, 'تعذّر تحميل الصفحة: ', e.message));
+    if (seq === routeSeq) page.replaceChildren(errorState('تعذّر تحميل الصفحة: ' + e.message));
   }
 }
 

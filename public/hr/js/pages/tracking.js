@@ -1,14 +1,15 @@
 // متابعة أرصدة الإجازات: جدول يعبّئه المسؤول لكل موظف، وتُحسب منه التكلفة المالية والمؤشرات تلقائياً.
 import { h, api, qs, state, fmt, num, select, toast, guard, confirmBox, EMP_STATUS, download, modal, field } from '../core.js';
 import { getUnits } from '../filters.js';
+import { kpiCard } from '../ui.js';
 import { createFilterPanel, emptySpec, specCount } from '../filter-panel.js';
 
 const UNIT_LABEL = { sector: 'قطاع', department: 'إدارة', section: 'قسم' };
 const unitPath = e => [e.sector, e.department, e.section].filter(Boolean).join(' ‹ ') || '—';
 
+const KPI_ICON = { 'التكلفة قبل الخطة': 'wallet', 'تكلفة المستهدف': 'target', 'التكلفة الحالية': 'banknote', 'المنجز لحد الان': 'circle-check', 'المتبقي لتحقيق المستهدف': 'hourglass', 'نسبة الإنجاز الحالية': 'percent' };
 function kpi(label, value, unit, { hint, tone } = {}) {
-  return h('div', { class: 'card kpi ' + (tone || '') }, h('div', { class: 'label' }, label),
-    h('div', { class: 'value' }, value, unit ? h('span', { class: 'unit' }, unit) : null), hint ? h('div', { class: 'hint' }, hint) : null);
+  return kpiCard({ label, value, unit, icon: KPI_ICON[label] || 'target', tone, tip: hint, hint: hint && hint.length < 40 ? hint : undefined });
 }
 
 export default async function tracking() {
