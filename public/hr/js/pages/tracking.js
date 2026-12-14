@@ -45,20 +45,16 @@ export default async function tracking() {
 
   function drawSummary() {
     const s = data.summary, fin = data.fin;
+    const ach = s.target_days > 0 ? Math.min(100, Math.round(s.used_days / s.target_days * 10000) / 100) : null;
+    const time = Math.round(((Date.now() - new Date(data.year, 0, 1)) / (new Date(data.year + 1, 0, 1) - new Date(data.year, 0, 1))) * 1000) / 10;
+    const elapsed = Math.max(0, Math.min(100, time));
     summaryBox.replaceChildren(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
-      kpi('الموظفون', fmt.int(s.employees), 'موظف', { hint: `${fmt.int(s.complete)} مكتملة البيانات · ${fmt.int(s.incomplete)} ناقصة`, tone: s.incomplete ? 'warn' : 'ok' }),
-      kpi('إجمالي الأرصدة الموجبة', fmt.days(s.total_balance), 'يوم', { hint: `الرصيد السنوي: ${fmt.days(s.annual_balance)} يوم` }),
-      kpi('مستحق على الموظفين (رصيد سالب)', fmt.days(s.owed_days), 'يوم', { tone: s.owed_count ? 'bad' : '', hint: `${fmt.int(s.owed_count)} موظف${fin ? ' · ' + fmtMoney(s.owed_cost) + ' ر.س' : ''}` }),
-      kpi('المستهدف لهذه السنة', fmt.days(s.target_days), 'يوم', { hint: `المستخدم: ${fmt.days(s.used_days)} · المتبقي للمستهدف: ${fmt.days(s.remaining_to_target)}` }),
-      kpi('حققوا المستهدف', fmt.int(s.target_met), 'موظف', { tone: 'ok' }),
-      kpi('أرصدة مرتفعة', fmt.int(s.high_balance), 'موظف', { tone: s.high_balance ? 'bad' : '', hint: `أكثر من ${fmt.days(data.max_balance_cap ?? 30)} يوماً` }),
       ...(fin ? [
-        kpi('تكلفة الإجازة الكلية', fmtMoney(s.cost_now), 'ر.س', { hint: 'الرصيد الكلي × أجر اليوم', tone: 'bad' }),
-        kpi('تكلفة المستهدف لنهاية السنة', fmtMoney(s.cost_target), 'ر.س', { hint: 'المستهدف × أجر اليوم' }),
-        kpi('تكلفة المتبقي من المستهدف', fmtMoney(s.cost_remaining_target), 'ر.س', { hint: '(المستهدف − المستخدم) × أجر اليوم', tone: 'warn' }),
-        kpi('تكلفة المتبقي من الكلي', fmtMoney(s.cost_remaining_total), 'ر.س', { hint: '(الرصيد الكلي − المستخدم) × أجر اليوم' }),
-        kpi('التكلفة بعد تحقق المستهدف', fmtMoney(s.cost_after_target), 'ر.س'),
-        kpi('التوفير المتوقع', fmtMoney(s.saving), 'ر.س', { tone: 'ok' })] : [])));
+        kpi('التكلفة قبل الخطة', fmtMoney(s.cost_now), 'ر.س', { hint: 'الرصيد الكلي × أجر اليوم', tone: 'bad' }),
+        kpi('تكلفة المستهدف', fmtMoney(s.cost_target), 'ر.س', { hint: 'المستهدف × أجر اليوم' }),
+        kpi('التكلفة الحالية', fmtMoney(s.cost_remaining_total), 'ر.س', { hint: '(الكلي − المستخدم) × أجر اليوم', tone: 'warn' })] : []),
+      kpi('المتبقي لتحقيق المستهدف', fmt.days(s.remaining_to_target), 'يوم', { hint: fin ? `${fmtMoney(s.cost_remaining_target)} ر.س · (المستهدف − المستخدم) × أجر اليوم` : 'المستهدف − المستخدم' }),
+      kpi('نسبة الإنجاز الحالية', ach === null ? '—' : fmt.pct(ach), '', { tone: ach === null ? '' : ach >= elapsed - 5 ? 'ok' : 'warn', hint: `الوقت المنقضي من السنة ${fmt.pct(elapsed)}` })));
   }
 
   function inputFor(e, key, { type = 'number', step = '0.5', width = '86px', min = '0', dir = 'ltr' } = {}) {
