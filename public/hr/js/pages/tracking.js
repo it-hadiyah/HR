@@ -53,7 +53,7 @@ export default async function tracking() {
         kpi('التكلفة قبل الخطة', fmtMoney(s.cost_now), 'ر.س', { hint: 'الرصيد الكلي × أجر اليوم', tone: 'bad' }),
         kpi('تكلفة المستهدف', fmtMoney(s.cost_target), 'ر.س', { hint: 'المستهدف × أجر اليوم' }),
         kpi('التكلفة الحالية', fmtMoney(s.cost_remaining_total), 'ر.س', { hint: '(الكلي − المستخدم) × أجر اليوم', tone: 'warn' })] : []),
-      kpi('المنجز لحد الان', fmt.days(s.used_days), 'يوم', { tone: 'ok', hint: `من مستهدف ${fmt.days(s.target_days)} يوم` }),
+      ...(fin ? [kpi('المنجز لحد الان', fmtMoney(s.cost_used), 'ر.س', { tone: 'ok', hint: `${fmt.days(s.used_days)} يوم × أجر اليوم` })] : [kpi('المنجز لحد الان', fmt.days(s.used_days), 'يوم', { tone: 'ok', hint: `من مستهدف ${fmt.days(s.target_days)} يوم` })]),
       kpi('المتبقي لتحقيق المستهدف', fmt.days(s.remaining_to_target), 'يوم', { hint: fin ? `${fmtMoney(s.cost_remaining_target)} ر.س · (المستهدف − المستخدم) × أجر اليوم` : 'المستهدف − المستخدم' }),
       kpi('نسبة الإنجاز الحالية', ach === null ? '—' : fmt.pct(ach), '', { tone: ach === null ? '' : ach >= elapsed - 5 ? 'ok' : 'warn', hint: `الوقت المنقضي من السنة ${fmt.pct(elapsed)}` })));
   }

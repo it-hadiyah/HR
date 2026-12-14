@@ -52,6 +52,7 @@ export function derive(row, policy, fin) {
     out.owed_cost = rate !== null ? round2(out.owed_days * rate) : null;                  // المبلغ المستحق على الموظف
     out.cost_target = rate !== null && target !== null ? round2(pos(target) * rate) : null;                       // تكلفة المستهدف لنهاية السنة
     out.cost_remaining_target = rate !== null && remaining !== null ? round2(remaining * rate) : null;       // تكلفة المتبقي من المستهدف
+    out.cost_used = rate !== null ? round2(used * rate) : null;                                              // قيمة المنجز (المستخدم × أجر اليوم)
     out.cost_remaining_total = rate !== null && total !== null ? round2(pos(total - used) * rate) : null;   // تكلفة المتبقي من الكلي
     out.saving = out.cost_now !== null && out.cost_after_target !== null ? round2(out.cost_now - out.cost_after_target) : null;
   }
@@ -104,7 +105,7 @@ function summarize(rows, fin) {
     annual_balance: s('annual_balance'), total_balance: round2(rows.reduce((a, x) => a + Math.max(0, x.total_balance ?? 0), 0)), owed_days: s('owed_days'), owed_count: rows.filter(x => x.owed_days > 0).length,
     target_days: round2(rows.reduce((a, x) => a + Math.max(0, x.target_days ?? 0), 0)), used_days: s('used_days'),
     remaining_to_target: s('remaining_to_target'), remaining_total: s('remaining_total'), high_balance: rows.filter(x => x.high_balance).length, target_met: rows.filter(x => x.target_met).length };
-  if (fin) Object.assign(out, { owed_cost: s('owed_cost'), cost_now: s('cost_now'), cost_target: s('cost_target'), cost_remaining_target: s('cost_remaining_target'), cost_remaining_total: s('cost_remaining_total'), cost_after_target: s('cost_after_target'), saving: s('saving') });
+  if (fin) Object.assign(out, { cost_used: s('cost_used'), owed_cost: s('owed_cost'), cost_now: s('cost_now'), cost_target: s('cost_target'), cost_remaining_target: s('cost_remaining_target'), cost_remaining_total: s('cost_remaining_total'), cost_after_target: s('cost_after_target'), saving: s('saving') });
   return out;
 }
 
@@ -159,7 +160,7 @@ r.get('/indicators', wrap(async (req, res) => {
     total_balance: SP('total_balance'), annual_balance: S('annual_balance'), avg_balance: rows.length ? round2(SP('total_balance') / rows.length) : 0, owed_days: S('owed_days'), owed_count: rows.filter(x => x.owed_days > 0).length, target_days: SP('target_days'), used_days: S('used_days'),
     remaining_to_target: S('remaining_to_target'), remaining_total: S('remaining_total'), achievement_pct: S('target_days') > 0 ? Math.min(100, round2(S('used_days') / S('target_days') * 100)) : null,
     high_balance: rows.filter(x => x.high_balance).length, required_per_month: monthsLeft > 0 ? round2(S('remaining_to_target') / monthsLeft) : null,
-    ...(fin ? { owed_cost: S('owed_cost'), cost_now: S('cost_now'), cost_target: S('cost_target'), cost_remaining_target: S('cost_remaining_target'), cost_remaining_total: S('cost_remaining_total'), cost_after_target: S('cost_after_target'), saving: S('saving') } : {}) };
+    ...(fin ? { cost_used: S('cost_used'), owed_cost: S('owed_cost'), cost_now: S('cost_now'), cost_target: S('cost_target'), cost_remaining_target: S('cost_remaining_target'), cost_remaining_total: S('cost_remaining_total'), cost_after_target: S('cost_after_target'), saving: S('saving') } : {}) };
   const slim = e => ({ employee_id: e.employee_id, full_name: e.full_name, unit: [e.sector, e.department, e.section].filter(Boolean).join(' ‹ '), total_balance: e.total_balance, target_days: e.target_days, used_days: e.used_days,
     remaining_to_target: e.remaining_to_target, progress_pct: e.progress_pct, ...(fin ? { cost_now: e.cost_now } : {}) });
   const top = [...rows].filter(e => (fin ? e.cost_now : e.total_balance) > 0).sort((a, b) => (fin ? b.cost_now - a.cost_now : b.total_balance - a.total_balance)).slice(0, 10).map(slim);

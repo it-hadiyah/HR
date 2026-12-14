@@ -68,7 +68,7 @@ export default async function indicators() {
         kpi('التكلفة قبل الخطة', money(k.cost_now), 'ر.س', { tone: 'bad', hint: 'الرصيد الكلي × أجر اليوم', delta: pv ? deltaOf(k.cost_now, pv.cost_now, false, money) : null }),
         kpi('تكلفة المستهدف', money(k.cost_target), 'ر.س', { hint: 'المستهدف × أجر اليوم' }),
         kpi('التكلفة الحالية', money(k.cost_remaining_total), 'ر.س', { tone: 'warn', hint: '(الكلي − المستخدم) × أجر اليوم' })] : []),
-      kpi('المنجز لحد الان', fmt.days(k.used_days), 'يوم', { tone: 'ok', hint: `من مستهدف ${fmt.days(k.target_days)} يوم` }),
+      ...(fin ? [kpi('المنجز لحد الان', money(k.cost_used), 'ر.س', { tone: 'ok', hint: `${fmt.days(k.used_days)} يوم × أجر اليوم` })] : [kpi('المنجز لحد الان', fmt.days(k.used_days), 'يوم', { tone: 'ok', hint: `من مستهدف ${fmt.days(k.target_days)} يوم` })]),
       kpi('المتبقي لتحقيق المستهدف', fmt.days(k.remaining_to_target), 'يوم', { hint: fin ? `${money(k.cost_remaining_target)} ر.س · (المستهدف − المستخدم) × أجر اليوم` : 'المستهدف − المستخدم' }),
       kpi('نسبة الإنجاز الحالية', ach === null ? '—' : fmt.pct(ach), '', { tone: ach === null ? '' : ahead ? 'ok' : 'warn', hint: `الوقت المنقضي من السنة ${fmt.pct(time)}` })));
     return out;
