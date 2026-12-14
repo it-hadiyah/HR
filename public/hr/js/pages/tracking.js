@@ -109,7 +109,7 @@ export default async function tracking() {
     const rows = data.rows, s = data.summary, fin = data.fin, sum = k => Math.round(rows.reduce((a, x) => a + (x[k] ?? 0), 0) * 100) / 100;
     Object.assign(s, { employees: rows.length, complete: rows.filter(x => x.complete).length, incomplete: rows.filter(x => !x.complete).length, annual_balance: sum('annual_balance'), total_balance: Math.round(rows.reduce((a, x) => a + Math.max(0, x.total_balance ?? 0), 0) * 100) / 100,
       target_days: Math.round(rows.reduce((a, x) => a + Math.max(0, x.target_days ?? 0), 0) * 100) / 100, owed_days: sum('owed_days'), owed_count: rows.filter(x => x.owed_days > 0).length, used_days: sum('used_days'), remaining_to_target: sum('remaining_to_target'), remaining_total: sum('remaining_total'), high_balance: rows.filter(x => x.high_balance).length, target_met: rows.filter(x => x.target_met).length });
-    if (fin) Object.assign(s, { owed_cost: sum('owed_cost'), cost_now: sum('cost_now'), cost_target: sum('cost_target'), cost_remaining_target: sum('cost_remaining_target'), cost_remaining_total: sum('cost_remaining_total'), cost_after_target: sum('cost_after_target'), saving: sum('saving') });
+    if (fin) Object.assign(s, { cost_used: sum('cost_used'), owed_cost: sum('owed_cost'), cost_now: sum('cost_now'), cost_target: sum('cost_target'), cost_remaining_target: sum('cost_remaining_target'), cost_remaining_total: sum('cost_remaining_total'), cost_after_target: sum('cost_after_target'), saving: sum('saving') });
   }
 
   function drawTable() {
